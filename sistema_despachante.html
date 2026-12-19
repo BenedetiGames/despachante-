@@ -1834,6 +1834,22 @@ function creditoDaNF(n){
   }
   return cred||null;
 }
+// Versão HISTÓRICA do creditoDaNF — igual a creditoDaNF mas INCLUI créditos
+// finalizados na busca por doc+loja. Use em relatórios/estatísticas onde a
+// pergunta é "essa NF tem crédito?" (sim, mesmo que o crédito já tenha fechado).
+// NÃO USE em vínculos novos (pra isso use creditoDaNF, que evita o fantasma).
+function creditoDaNFHistorico(n){
+  var cred=null;
+  if(n.ocVinculada)cred=creditos.find(function(c){return norm(c.oc)===norm(n.ocVinculada);});
+  if(!cred){
+    var docNF=normDoc(n.doc);
+    if(docNF.length>=11){
+      // Como o widget de aproveitamento olha pra trás, aceita crédito finalizado
+      cred=creditos.find(function(c){return normDoc(c.doc)===docNF&&norm(c.loja)===norm(n.loja)&&!isSomenteComissao(c);});
+    }
+  }
+  return cred||null;
+}
 function placaDaNF(n){
   var cred=creditoDaNF(n);
   return cred&&cred.placa?cred.placa:'';
@@ -2526,10 +2542,12 @@ function renderAproveitamentoVendedor(){
     var key=vendNome+'||'+lojaNome;
     if(!map[key])map[key]={vendedor:vendNome,loja:lojaNome,total:0,comCred:0};
     map[key].total++;
-    // Conta como "com crédito" se o sistema achou um crédito vinculado
-    // (OC explícita OU casamento automático por CPF+loja). Usa a mesma
-    // função que o resto do sistema, pra ficar consistente com o Vínculo.
-    if(creditoDaNF(n))map[key].comCred++;
+    // Conta como "com crédito" se existe crédito vinculado — usa a versão
+    // HISTÓRICA (creditoDaNFHistorico) que inclui créditos finalizados.
+    // Sem isso, NFs já marcadas como "doc pronto" apareciam zeradas aqui,
+    // porque o crédito delas vira finalizado=true e o creditoDaNF normal
+    // exclui finalizados pra evitar casar com NF de outro carro (v4.0).
+    if(creditoDaNFHistorico(n))map[key].comCred++;
   });
   var linhas=Object.keys(map).map(function(k){
     var r=map[k];
