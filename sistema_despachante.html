@@ -372,6 +372,25 @@ table tr:hover td{background:var(--line-soft)}
         <div style="overflow-x:auto"><table><thead><tr><th>OC</th><th>Cliente</th><th>Loja</th><th>Vendedor</th><th style="text-align:right">Valor</th><th>Dt. lançamento</th><th>Dias em aberto</th><th></th></tr></thead><tbody id="tbl-vale-cheques"></tbody></table></div>
       </div>
 
+      <!-- WIDGET: Aproveitamento do vendedor (NFs com crédito vinculado) -->
+      <div class="card" id="card-aproveitamento">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:4px">
+          <div class="section-title" style="margin:0">📊 Aproveitamento do vendedor</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <select id="apv-loja" onchange="renderAproveitamentoVendedor()" style="border-radius:8px;border:1px solid #E3E8F0;padding:5px 8px;font-size:12px;color:#333;font-family:inherit">
+              <option value="">Todas as lojas</option>
+            </select>
+            <select id="apv-vendedor" onchange="renderAproveitamentoVendedor()" style="border-radius:8px;border:1px solid #E3E8F0;padding:5px 8px;font-size:12px;color:#333;font-family:inherit">
+              <option value="">Todos os vendedores</option>
+            </select>
+            <input type="date" id="apv-dt-ini" onchange="renderAproveitamentoVendedor()" title="Data inicial (recebimento NF)" style="border-radius:8px;border:1px solid #E3E8F0;padding:5px 8px;font-size:12px;color:#333;font-family:inherit">
+            <input type="date" id="apv-dt-fim" onchange="renderAproveitamentoVendedor()" title="Data final (recebimento NF)" style="border-radius:8px;border:1px solid #E3E8F0;padding:5px 8px;font-size:12px;color:#333;font-family:inherit">
+          </div>
+        </div>
+        <div style="font-size:12px;color:#888;margin-bottom:10px">% de NFs recebidas que têm OC vinculada ao crédito. Filtra pela data de recebimento. Piores aproveitamentos no topo.</div>
+        <div style="overflow-x:auto"><table><thead><tr><th>Vendedor</th><th>Loja</th><th style="text-align:right">NFs</th><th style="text-align:right">Com crédito</th><th style="text-align:right">Sem crédito</th><th style="text-align:right">Aproveitamento</th></tr></thead><tbody id="tbl-aproveitamento"></tbody></table></div>
+      </div>
+
       <div class="bi-grid-3">
         <div class="card" id="card-ranking-vend" style="margin-bottom:0">
           <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:.75rem">
@@ -481,27 +500,6 @@ table tr:hover td{background:var(--line-soft)}
                 <span class="ipva-label" id="abaixoCusto-label">Não é abaixo do custo</span>
               </div>
             </div>
-            <div>
-              <div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px">Revenda</div>
-              <div class="ipva-toggle" id="revenda-toggle" onclick="toggleRevenda()" role="checkbox" aria-checked="false" tabindex="0" title="Marque se este lançamento é de uma operação de revenda. É apenas um marcador — não muda o comportamento de vínculo com NF.">
-                <div class="ipva-icon" id="revenda-icon"></div>
-                <span class="ipva-label" id="revenda-label">Não é revenda</span>
-              </div>
-            </div>
-            <div>
-              <div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px">Comissão ATPV</div>
-              <div class="ipva-toggle" id="comissaoAtpv-toggle" onclick="toggleComissaoAtpv()" role="checkbox" aria-checked="false" tabindex="0" title="Marque se este lançamento é uma comissão ATPV. Comporta-se como 'Somente comissão': NÃO casa com NF nem aparece como pendente de documentação.">
-                <div class="ipva-icon" id="comissaoAtpv-icon"></div>
-                <span class="ipva-label" id="comissaoAtpv-label">Não é comissão ATPV</span>
-              </div>
-            </div>
-            <div>
-              <div style="font-size:11px;color:#888;text-transform:uppercase;letter-spacing:.3px;margin-bottom:6px">PCD</div>
-              <div class="ipva-toggle" id="pcd-toggle" onclick="togglePcd()" role="checkbox" aria-checked="false" tabindex="0" title="Marque se este lançamento é de um processo PCD (Pessoa com Deficiência). Casa com NF normalmente — é só um marcador para identificação.">
-                <div class="ipva-icon" id="pcd-icon"></div>
-                <span class="ipva-label" id="pcd-label">Não é PCD</span>
-              </div>
-            </div>
           </div>
           <div id="c-valecheque-valor-wrap" style="display:none;margin-bottom:1rem">
             <div class="fg" style="max-width:280px"><label>Valor do vale-cheque (R$)</label><input type="number" id="c-valeChequeValor" placeholder="0,00" step="0.01"></div>
@@ -542,6 +540,7 @@ table tr:hover td{background:var(--line-soft)}
             <div class="fg"><label>Vendedor</label><select id="n-vendedor"><option>-- selecione --</option></select></div>
             <div class="fg"><label>Data faturamento NF</label><input type="date" id="n-dtfat"></div>
             <div class="fg"><label>Data recebimento NF</label><input type="date" id="n-dtreceb"></div>
+            <div class="fg"><label>Hora recebimento NF</label><input type="time" id="n-hreceb" title="Preenche automaticamente com a hora atual quando você entra no formulário. Pode ajustar se precisar."></div>
             <div class="fg"><label>Observações</label><input type="text" id="n-obs"></div>
           </div>
           <div style="margin-bottom:1rem;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;max-width:600px">
@@ -862,15 +861,6 @@ table tr:hover td{background:var(--line-soft)}
       <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;background:#F2F4F8;padding:7px 12px;border-radius:9px;border:1px solid #E3E8F0" title="Finalizado: trava o vínculo automático deste crédito. Novas NFs do mesmo cliente/loja não vão casar com este crédito. Útil pra fechar casos antigos.">
         <input type="checkbox" id="e-finalizado" style="accent-color:#1D9E75"> Finalizado (trava vínculo)
       </label>
-      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;background:#F2F4F8;padding:7px 12px;border-radius:9px;border:1px solid #E3E8F0" title="Revenda: marcador para operações de revenda">
-        <input type="checkbox" id="e-revenda" style="accent-color:#1D9E75"> Revenda
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;background:#F2F4F8;padding:7px 12px;border-radius:9px;border:1px solid #E3E8F0" title="Comissão ATPV: lançamento de comissão ATPV. Não casa com NF (igual 'Só comissão').">
-        <input type="checkbox" id="e-comissaoAtpv" style="accent-color:#1D9E75"> Comissão ATPV
-      </label>
-      <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;background:#F2F4F8;padding:7px 12px;border-radius:9px;border:1px solid #E3E8F0" title="PCD: marcador para processos de Pessoa com Deficiência. Casa com NF normalmente.">
-        <input type="checkbox" id="e-pcd" style="accent-color:#1D9E75"> PCD
-      </label>
     </div>
     <div id="e-valecheque-valor-wrap" style="display:none;margin-bottom:1rem">
       <div class="fg" style="max-width:280px"><label>Valor do vale-cheque (R$)</label><input type="number" id="e-valeChequeValor" step="0.01" placeholder="0,00"></div>
@@ -879,7 +869,7 @@ table tr:hover td{background:var(--line-soft)}
     <div style="font-size:13px;font-weight:600;margin-bottom:.75rem;margin-top:.5rem">Valores financeiros</div>
     <div class="form-grid">
       <div class="fg"><label>Valor da venda (R$)</label><input type="number" id="e-valor"></div>
-      <div class="fg" id="e-comissao-wrap"><label>Comissão do vendedor (R$)</label><input type="number" id="e-comissao"></div>
+      <div class="fg"><label>Comissão do vendedor (R$)</label><input type="number" id="e-comissao"></div>
       <div class="fg"><label>Honorários (R$)</label><input type="number" id="e-honorarios" oninput="calcEditCom()"><span class="hint" id="e-nossa-com-hint"></span></div>
     </div>
     <div style="display:flex;gap:8px;margin-top:.5rem;flex-wrap:wrap">
@@ -1041,11 +1031,7 @@ table tr:hover td{background:var(--line-soft)}
 var COM_0KM=[[1750,75],[1850,125],[1950,175],[2150,225],[2202,250],[2402,300],[2502,350]];
 var COM_SEMI=[[1550,75],[1650,125],[1740,175],[1890,225],[2050,300]];
 var CORT_SALDO=178.68,NOSSA=0.10;
-var ipvaAtivo=false,cortesiaAtiva=false,nfForaAtiva=false,vendaDiretaAtiva=false,somenteComissaoAtiva=false,valeChequeAtivo=false,nfVendaDiretaAtiva=false,abaixoCustoAtivo=false,revendaAtiva=false,comissaoAtpvAtiva=false,pcdAtivo=false;
-// Guarda o estado "documento pronto" ao abrir o modal de editar NF, pra detectar
-// se o usuário acabou de marcar pronto nessa edição (então aciona finalizar crédito).
-// Variável externa pra não grudar no objeto NF e quebrar o save (fix v4.0.1).
-var prontoAntesEdicao=false;
+var ipvaAtivo=false,cortesiaAtiva=false,nfForaAtiva=false,vendaDiretaAtiva=false,somenteComissaoAtiva=false,valeChequeAtivo=false,nfVendaDiretaAtiva=false,abaixoCustoAtivo=false;
 // SURL foi a URL do Google Apps Script (backend anterior). Não é mais usada,
 // mas mantida como truthy pra evitar quebrar checagens "if (SURL)" espalhadas no código.
 // Todo backend agora passa pela nova função api() que usa Supabase (ver bloco BACKEND: SUPABASE).
@@ -1149,9 +1135,6 @@ function cortesiaBadge(c){return c?'<span class="badge cortesia">🎁 Cortesia</
 function vendaDiretaBadge(c){return(c&&(c.vendaDireta===true||c.vendaDireta==='TRUE'))?'<span class="badge vendaDireta">⚡ VD Direta</span>':'';}
 function somenteComissaoBadge(c){return(c&&isSomenteComissao(c))?'<span class="badge" style="background:#e6f1fb;color:#185FA5">💰 Só comissão</span>':'';}
 function finalizadoBadge(c){return(c&&isFinalizado(c))?'<span class="badge" style="background:#e8e8e8;color:#555">🔒 Finalizado</span>':'';}
-function revendaBadge(c){return(c&&isRevenda(c))?'<span class="badge" style="background:#fff0e0;color:#8B4513">🔄 Revenda</span>':'';}
-function comissaoAtpvBadge(c){return(c&&isComissaoAtpv(c))?'<span class="badge" style="background:#f0e6fa;color:#5B2D8E">📋 Com. ATPV</span>':'';}
-function pcdBadge(c){return(c&&isPcd(c))?'<span class="badge" style="background:#e1f0ff;color:#0B4B91">♿ PCD</span>':'';}
 function nfForaBadge(n){if(!n||!(n.nfFora===true||n.nfFora==='TRUE'))return'';var m=motivoNfForaLabel(n.motivoNfFora);return'<span class="badge perdida">NF Fora'+(m?': '+esc(m):'')+'</span>';}
 function dotH(st){if(st==='casado')return'<span class="dot green"></span>';if(st==='semi')return'<span class="dot" style="background:#aaa" title="Semi-novo"></span>';if(st==='comissao')return'<span class="dot" style="background:#185FA5" title="Somente comissão"></span>';if(st==='sem-nf')return'<span class="dot red"></span>';return'<span class="dot amber"></span>';}
 function ipvaB(v){return(v===true||v==='TRUE')?'<span class="badge ipva">✓ IPVA</span>':'<span style="color:#ccc;font-size:12px">—</span>';}
@@ -1164,11 +1147,6 @@ function isAdm(){return usuarioLogado&&String(usuarioLogado.perfil||'').trim().t
 function isGerencia(){return usuarioLogado&&String(usuarioLogado.perfil||'').trim().toLowerCase()==='gerencia';}
 function isSupervisora(){return usuarioLogado&&String(usuarioLogado.perfil||'').trim().toLowerCase()==='supervisora';}
 function isUsuario(){return usuarioLogado&&String(usuarioLogado.perfil||'').trim().toLowerCase()==='usuario';}
-// v4.0: comissão do vendedor é visível só para perfis gerenciais (adm, gerência, supervisora).
-// Usuário comum (vendedor) DIGITA no form de lançamento, mas não VÊ depois em registros/vínculo/editar.
-function podeVerComissao(){return isAdm()||isGerencia()||isSupervisora();}
-// Helper pra renderizar célula de comissão protegida: devolve "—" quando o perfil não pode ver.
-function comProt(v){return podeVerComissao()?fmtM(v||0):'—';}
 // Pode cadastrar/remover lojas globais e vendedores
 function podeMexerLojasVendedores(){return isAdm()||isGerencia();}
 // Vê a aba Relatórios
@@ -1280,14 +1258,9 @@ var MAPA_CAMEL_PARA_SNAKE = {
   classificacaoPendencia: 'classificacao_pendencia',
   abaixoCusto: 'abaixo_custo',
   finalizado: 'finalizado',
-  revenda: 'revenda',
-  comissaoAtpv: 'comissao_atpv',
-  pcd: 'pcd',
-  revenda: 'revenda',
-  comissaoAtpv: 'comissao_atpv',
-  pcd: 'pcd',
   dtFat: 'dt_fat',
   dtReceb: 'dt_receb',
+  horaReceb: 'hora_receb',
   nfFora: 'nf_fora',
   motivoNfFora: 'motivo_nf_fora',
   ocVinculada: 'oc_vinculada',
@@ -1318,9 +1291,6 @@ function camelParaSnake(obj) {
   if (!obj) return obj;
   var out = {};
   Object.keys(obj).forEach(function(k) {
-    // Ignora chaves com underscore inicial - são propriedades transient do frontend
-    // (ex: _prontoAntes do fix v4.0.1) e nunca devem ir pro banco.
-    if (k.charAt(0) === '_') return;
     var novaChave = MAPA_CAMEL_PARA_SNAKE[k] || k;
     out[novaChave] = obj[k];
   });
@@ -1812,7 +1782,14 @@ async function executarLimpeza(){
 }
 
 function showTab(t,btn){document.querySelectorAll('.section').forEach(function(s){s.classList.remove('active');});document.querySelectorAll('.nav button').forEach(function(b){b.classList.remove('active');});document.getElementById('sec-'+t).classList.add('active');btn.classList.add('active');if(t==='painel')renderPainel();if(t==='vinculo')renderVinculo();if(t==='notas')renderRegistros();if(t==='relatorios')renderRelFiltros();if(t==='usuarios')carregarUsuarios();if(t==='config')renderConfig();}
-function showInner(v){document.getElementById('inner-credito').style.display=v==='credito'?'block':'none';document.getElementById('inner-nf').style.display=v==='nf'?'block':'none';document.getElementById('inner-fichao').style.display=v==='fichao'?'block':'none';document.getElementById('btn-tab-cred').classList.toggle('active',v==='credito');document.getElementById('btn-tab-nf').classList.toggle('active',v==='nf');document.getElementById('btn-tab-fichao').classList.toggle('active',v==='fichao');}
+function showInner(v){document.getElementById('inner-credito').style.display=v==='credito'?'block':'none';document.getElementById('inner-nf').style.display=v==='nf'?'block':'none';document.getElementById('inner-fichao').style.display=v==='fichao'?'block':'none';document.getElementById('btn-tab-cred').classList.toggle('active',v==='credito');document.getElementById('btn-tab-nf').classList.toggle('active',v==='nf');document.getElementById('btn-tab-fichao').classList.toggle('active',v==='fichao');
+  // Autofill hora de recebimento com hora atual sempre que abre o form de NF.
+  // Só preenche se o campo estiver vazio (não sobrescreve se o usuário já digitou algo).
+  if(v==='nf'){
+    var hr=document.getElementById('n-hreceb');
+    if(hr&&!hr.value)preencherHoraNFAtual();
+  }
+}
 function showRegTab(v){document.getElementById('reg-cred-sec').style.display=v==='cred'?'block':'none';document.getElementById('reg-nf-sec').style.display=v==='nf'?'block':'none';document.getElementById('reg-fichao-sec').style.display=v==='fichao'?'block':'none';document.getElementById('reg-doc-sec').style.display=v==='doc'?'block':'none';document.getElementById('btn-reg-cred').classList.toggle('active',v==='cred');document.getElementById('btn-reg-nf').classList.toggle('active',v==='nf');document.getElementById('btn-reg-fichao').classList.toggle('active',v==='fichao');document.getElementById('btn-reg-doc').classList.toggle('active',v==='doc');if(v==='cred')renderRegCreditos();else if(v==='nf')renderRegNFs();else if(v==='fichao')renderRegFichoes();else renderRegDocPronto();}
 
 function docEfetivoNF(n){
@@ -1832,12 +1809,7 @@ function lojaEfetivaNF(n){
   }
   return n.loja;
 }
-// isSomenteComissao retorna true para QUALQUER tipo de "só comissão":
-//  - o checkbox clássico "Somente comissão"
-//  - a nova variante "Comissão ATPV" (v4.0) - mesmo comportamento: não casa com NF
-// Assim toda a lógica de vínculo (creditoDaNF, buildVin, etc.) já trata ATPV
-// corretamente sem precisar ser alterada em cada lugar.
-function isSomenteComissao(c){return !!c&&(c.somenteComissao===true||c.somenteComissao==='TRUE'||c.comissaoAtpv===true||c.comissaoAtpv==='TRUE');}
+function isSomenteComissao(c){return c.somenteComissao===true||c.somenteComissao==='TRUE';}
 // Crédito finalizado = quitado (documentação entregue). Não participa de vínculos
 // automáticos novos, mas ainda pode ser vinculado manualmente via OC explícita.
 // Marca-se automaticamente quando a NF do crédito vai pra "documento pronto",
@@ -2089,33 +2061,6 @@ function isAbaixoCusto(c){
   if(!isNaN(v)&&v<LIMITE_ABAIXO_CUSTO)return true;
   return false;
 }
-// v4.0: toggles dos novos marcadores no form Lançar Crédito.
-// Revenda e PCD = só marcadores (casam com NF normal).
-// Comissão ATPV = subtipo de "só comissão", NÃO casa com NF nem fica pendente.
-function toggleRevenda(){
-  revendaAtiva=!revendaAtiva;
-  document.getElementById('revenda-toggle').classList.toggle('checked',revendaAtiva);
-  document.getElementById('revenda-toggle').setAttribute('aria-checked',revendaAtiva);
-  document.getElementById('revenda-icon').textContent=revendaAtiva?'✓':'';
-  document.getElementById('revenda-label').textContent=revendaAtiva?'É revenda':'Não é revenda';
-}
-function toggleComissaoAtpv(){
-  comissaoAtpvAtiva=!comissaoAtpvAtiva;
-  document.getElementById('comissaoAtpv-toggle').classList.toggle('checked',comissaoAtpvAtiva);
-  document.getElementById('comissaoAtpv-toggle').setAttribute('aria-checked',comissaoAtpvAtiva);
-  document.getElementById('comissaoAtpv-icon').textContent=comissaoAtpvAtiva?'✓':'';
-  document.getElementById('comissaoAtpv-label').textContent=comissaoAtpvAtiva?'É comissão ATPV':'Não é comissão ATPV';
-}
-function togglePcd(){
-  pcdAtivo=!pcdAtivo;
-  document.getElementById('pcd-toggle').classList.toggle('checked',pcdAtivo);
-  document.getElementById('pcd-toggle').setAttribute('aria-checked',pcdAtivo);
-  document.getElementById('pcd-icon').textContent=pcdAtivo?'✓':'';
-  document.getElementById('pcd-label').textContent=pcdAtivo?'É PCD':'Não é PCD';
-}
-function isRevenda(c){return c&&(c.revenda===true||c.revenda==='TRUE');}
-function isComissaoAtpv(c){return c&&(c.comissaoAtpv===true||c.comissaoAtpv==='TRUE');}
-function isPcd(c){return c&&(c.pcd===true||c.pcd==='TRUE');}
 function toggleNfFora(){nfForaAtiva=!nfForaAtiva;document.getElementById('nfFora-toggle').classList.toggle('checked',nfForaAtiva);document.getElementById('nfFora-toggle').setAttribute('aria-checked',nfForaAtiva);document.getElementById('nfFora-icon').textContent=nfForaAtiva?'✓':'';document.getElementById('nfFora-label').textContent=nfForaAtiva?'NF ficou fora':'NF não ficou fora';document.getElementById('n-motivo-g').style.display=nfForaAtiva?'block':'none';}
 // Toggle Venda Direta do form NF - marca se a NF é de uma venda direta (independente do crédito vinculado)
 function toggleNfVendaDireta(){
@@ -2142,7 +2087,7 @@ async function salvarCredito(){
   // se o usuário digitou e depois desmarcou)
   var valeVal=valeChequeAtivo?(parseFloat(document.getElementById('c-valeChequeValor').value)||0):null;
   if(valeChequeAtivo&&(!valeVal||valeVal<=0)){alert('Informe o valor do vale-cheque.');document.getElementById('c-valeChequeValor').focus();return;}
-  var rec={id:gerarIdUnico(),doc:document.getElementById('c-doc').value,cliente:cliente,placa:document.getElementById('c-placa').value.trim().toUpperCase(),oc:document.getElementById('c-oc').value.trim(),ipva:ipvaAtivo,cortesia:cortesiaAtiva,vendaDireta:vendaDiretaAtiva,somenteComissao:somenteComissaoAtiva,abaixoCusto:abaixoCustoAtivo,revenda:revendaAtiva,comissaoAtpv:comissaoAtpvAtiva,pcd:pcdAtivo,loja:loja,vendedor:vendedor,tipo:document.getElementById('c-tipo').value,valor:parseFloat(document.getElementById('c-valor').value)||0,comissao:parseFloat(document.getElementById('c-comissao').value)||0,honorarios:hon,nossaCom:parseFloat((hon*NOSSA).toFixed(2)),status:'ok',motivo:'',obs:document.getElementById('c-obs').value,dtVenda:dt,semana:getSem(dt||hojeLocal()),criadoPor:usuarioLogado?usuarioLogado.nome:'',editadoPor:'',classificacaoPendencia:'',
+  var rec={id:gerarIdUnico(),doc:document.getElementById('c-doc').value,cliente:cliente,placa:document.getElementById('c-placa').value.trim().toUpperCase(),oc:document.getElementById('c-oc').value.trim(),ipva:ipvaAtivo,cortesia:cortesiaAtiva,vendaDireta:vendaDiretaAtiva,somenteComissao:somenteComissaoAtiva,abaixoCusto:abaixoCustoAtivo,loja:loja,vendedor:vendedor,tipo:document.getElementById('c-tipo').value,valor:parseFloat(document.getElementById('c-valor').value)||0,comissao:parseFloat(document.getElementById('c-comissao').value)||0,honorarios:hon,nossaCom:parseFloat((hon*NOSSA).toFixed(2)),status:'ok',motivo:'',obs:document.getElementById('c-obs').value,dtVenda:dt,semana:getSem(dt||hojeLocal()),criadoPor:usuarioLogado?usuarioLogado.nome:'',editadoPor:'',classificacaoPendencia:'',
     valeCheque:valeChequeAtivo,valeChequeValor:valeVal,valeChequeBaixado:false,valeChequeBaixadoEm:null,valeChequeBaixadoPor:null
   };
   salvandoCredito=true;
@@ -2151,7 +2096,7 @@ async function salvarCredito(){
   if(btn){btn.disabled=true;btn.textContent='Salvando...';}
   try{var r=await api({action:'update',sheet:'CREDITOS',data:rec});if(r.error)throw new Error(r.error);creditos.unshift(rec);alert('✓ Crédito salvo!');limparCred();renderPainel();}catch(e){alert('Erro: '+e.message);}finally{salvandoCredito=false;if(btn){btn.disabled=false;btn.textContent=txtOriginal;}}
 }
-function limparCred(){['c-doc','c-cliente','c-placa','c-oc','c-valor','c-comissao','c-honorarios','c-obs','c-dtvenda','c-valeChequeValor'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});document.getElementById('c-loja').value='-- selecione --';document.getElementById('c-vendedor').value='-- selecione --';document.getElementById('box-hon').textContent='R$ —';document.getElementById('box-nossa-com').textContent='R$ —';document.getElementById('c-ref-tabela').textContent='';document.getElementById('c-doc-match').className='doc-match';document.getElementById('c-doc-tipo').innerHTML='';if(ipvaAtivo)toggleIPVA();if(cortesiaAtiva)toggleCortesia();if(vendaDiretaAtiva)toggleVendaDireta();if(somenteComissaoAtiva)toggleSomenteComissao();if(valeChequeAtivo)toggleValeCheque();if(abaixoCustoAtivo)toggleAbaixoCusto();if(revendaAtiva)toggleRevenda();if(comissaoAtpvAtiva)toggleComissaoAtpv();if(pcdAtivo)togglePcd();}
+function limparCred(){['c-doc','c-cliente','c-placa','c-oc','c-valor','c-comissao','c-honorarios','c-obs','c-dtvenda','c-valeChequeValor'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});document.getElementById('c-loja').value='-- selecione --';document.getElementById('c-vendedor').value='-- selecione --';document.getElementById('box-hon').textContent='R$ —';document.getElementById('box-nossa-com').textContent='R$ —';document.getElementById('c-ref-tabela').textContent='';document.getElementById('c-doc-match').className='doc-match';document.getElementById('c-doc-tipo').innerHTML='';if(ipvaAtivo)toggleIPVA();if(cortesiaAtiva)toggleCortesia();if(vendaDiretaAtiva)toggleVendaDireta();if(somenteComissaoAtiva)toggleSomenteComissao();if(valeChequeAtivo)toggleValeCheque();if(abaixoCustoAtivo)toggleAbaixoCusto();}
 
 var salvandoNF=false;
 async function salvarNF(){
@@ -2162,14 +2107,36 @@ async function salvarNF(){
   if(doc.length<11){alert('CPF ou CNPJ inválido.');return;}
   if(loja==='-- selecione --'){alert('Selecione a loja.');return;}
   if(vendedor==='-- selecione --'){alert('Selecione o vendedor.');return;}
-  var rec={id:gerarIdUnico(),doc:document.getElementById('n-doc').value,cliente:document.getElementById('n-cliente').value.trim(),chassi:document.getElementById('n-chassi').value.trim(),loja:loja,vendedor:vendedor,dtFat:document.getElementById('n-dtfat').value,dtReceb:document.getElementById('n-dtreceb').value,obs:document.getElementById('n-obs').value,nfFora:nfForaAtiva,motivoNfFora:nfForaAtiva?document.getElementById('n-motivo').value.trim():'',vendaDireta:nfVendaDiretaAtiva,criadoPor:usuarioLogado?usuarioLogado.nome:'',editadoPor:''};
+  var rec={id:gerarIdUnico(),doc:document.getElementById('n-doc').value,cliente:document.getElementById('n-cliente').value.trim(),chassi:document.getElementById('n-chassi').value.trim(),loja:loja,vendedor:vendedor,dtFat:document.getElementById('n-dtfat').value,dtReceb:document.getElementById('n-dtreceb').value,horaReceb:document.getElementById('n-hreceb').value,obs:document.getElementById('n-obs').value,nfFora:nfForaAtiva,motivoNfFora:nfForaAtiva?document.getElementById('n-motivo').value.trim():'',vendaDireta:nfVendaDiretaAtiva,criadoPor:usuarioLogado?usuarioLogado.nome:'',editadoPor:''};
   salvandoNF=true;
   var btn=document.getElementById('btn-salvar-nf');
   var txtOriginal=btn?btn.textContent:'';
   if(btn){btn.disabled=true;btn.textContent='Salvando...';}
   try{var r=await api({action:'update',sheet:'NFS',data:rec});if(r.error)throw new Error(r.error);nfs.unshift(rec);alert('✓ NF salva!');limparNF();renderPainel();}catch(e){alert('Erro: '+e.message);}finally{salvandoNF=false;if(btn){btn.disabled=false;btn.textContent=txtOriginal;}}
 }
-function limparNF(){['n-doc','n-cliente','n-chassi','n-dtfat','n-dtreceb','n-obs','n-motivo'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});document.getElementById('n-loja').value='-- selecione --';document.getElementById('n-vendedor').value='-- selecione --';document.getElementById('n-doc-match').className='doc-match';document.getElementById('n-doc-tipo').innerHTML='';if(nfForaAtiva)toggleNfFora();if(nfVendaDiretaAtiva)toggleNfVendaDireta();}
+function limparNF(){
+  ['n-doc','n-cliente','n-chassi','n-dtfat','n-dtreceb','n-obs','n-motivo'].forEach(function(id){var e=document.getElementById(id);if(e)e.value='';});
+  document.getElementById('n-loja').value='-- selecione --';
+  document.getElementById('n-vendedor').value='-- selecione --';
+  document.getElementById('n-doc-match').className='doc-match';
+  document.getElementById('n-doc-tipo').innerHTML='';
+  if(nfForaAtiva)toggleNfFora();
+  if(nfVendaDiretaAtiva)toggleNfVendaDireta();
+  // Hora recebimento: autofill com hora ATUAL (não limpa pra vazio).
+  // Usuário pode ajustar manualmente se precisar — ex: NF chegou de manhã
+  // mas só foi lançada de tarde.
+  preencherHoraNFAtual();
+}
+// Preenche o campo "Hora recebimento NF" com HH:MM da hora atual.
+// Chamado no init + limparNF + toda vez que entra na aba Lançar NF.
+function preencherHoraNFAtual(){
+  var el=document.getElementById('n-hreceb');
+  if(!el)return;
+  var d=new Date();
+  var hh=String(d.getHours()).padStart(2,'0');
+  var mm=String(d.getMinutes()).padStart(2,'0');
+  el.value=hh+':'+mm;
+}
 
 var modoGrafico='evolucao';
 function setModoGrafico(modo){
@@ -2429,6 +2396,7 @@ function renderPainel(){
   renderCortesiasEspeciais();
   renderPendDocumentacao();
   renderValesCheques();
+  renderAproveitamentoVendedor();
 }
 
 // ── VALE-CHEQUES ──────────────────────────────────────────────────
@@ -2509,6 +2477,95 @@ async function darBaixaValeCheque(id){
   }catch(e){
     alert('Erro ao dar baixa: '+e.message);
   }
+}
+
+// ── APROVEITAMENTO DO VENDEDOR ──────────────────────────────────────
+// Widget do Painel que mostra % de NFs com crédito vinculado por vendedor.
+// Critério: NF conta como "com crédito" só se tiver ocVinculada preenchida
+// (vínculo manual explícito). NFs vinculadas por doc+loja automático NÃO
+// entram como "com crédito" — exige que o vendedor tenha lançado o crédito
+// antes e marcado a OC na NF.
+// Base de data: dtReceb (data de recebimento da NF).
+// Ordem: piores aproveitamentos primeiro (quem precisa melhorar).
+function renderAproveitamentoVendedor(){
+  var card=document.getElementById('card-aproveitamento');
+  if(!card)return;
+  // Popula filtros (só na primeira renderização; preserva o que estiver escolhido)
+  var selL=document.getElementById('apv-loja');
+  var valL=selL.value;
+  selL.innerHTML='<option value="">Todas as lojas</option>'+lojasDoUsuario().map(function(l){return'<option>'+esc(l)+'</option>';}).join('');
+  selL.value=valL;
+  var selV=document.getElementById('apv-vendedor');
+  var valV=selV.value;
+  // Vendedores da loja escolhida (se houver), senão todos os do usuário
+  var vendList=valL?nomesVendedores(valL):vendedores.map(function(x){return x.nome;});
+  // Dedupe + ordem alfabética
+  var seen={},vendUnicos=[];
+  vendList.forEach(function(v){if(v&&!seen[v]){seen[v]=1;vendUnicos.push(v);}});
+  vendUnicos.sort();
+  selV.innerHTML='<option value="">Todos os vendedores</option>'+vendUnicos.map(function(v){return'<option>'+esc(v)+'</option>';}).join('');
+  selV.value=valV;
+  var di=document.getElementById('apv-dt-ini').value;
+  var df=document.getElementById('apv-dt-fim').value;
+  var minhas=lojasDoUsuario().map(function(l){return norm(l);});
+  // Filtra NFs recebidas no período que pertencem a lojas visíveis pro usuário
+  var lista=nfs.filter(function(n){
+    if(!n.dtReceb)return false; // só NFs já recebidas contam
+    if(minhas.indexOf(norm(n.loja))<0)return false;
+    if(valL&&norm(n.loja)!==norm(valL))return false;
+    if(valV&&norm(n.vendedor)!==norm(valV))return false;
+    if(di&&n.dtReceb<di)return false;
+    if(df&&n.dtReceb>df)return false;
+    return true;
+  });
+  // Agrupa por vendedor+loja
+  var map={};
+  lista.forEach(function(n){
+    var vendNome=n.vendedor||'(sem vendedor)';
+    var lojaNome=n.loja||'(sem loja)';
+    var key=vendNome+'||'+lojaNome;
+    if(!map[key])map[key]={vendedor:vendNome,loja:lojaNome,total:0,comCred:0};
+    map[key].total++;
+    // Conta como "com crédito" só se tiver ocVinculada preenchida
+    var oc=String(n.ocVinculada||'').trim();
+    if(oc)map[key].comCred++;
+  });
+  var linhas=Object.keys(map).map(function(k){
+    var r=map[k];
+    r.semCred=r.total-r.comCred;
+    r.pct=r.total>0?(r.comCred/r.total*100):0;
+    return r;
+  });
+  // Piores aproveitamentos primeiro. Empate: maior total primeiro (mais relevante).
+  linhas.sort(function(a,b){
+    if(a.pct!==b.pct)return a.pct-b.pct;
+    return b.total-a.total;
+  });
+  var tbody=document.getElementById('tbl-aproveitamento');
+  if(!linhas.length){
+    tbody.innerHTML='<tr><td colspan="6" style="text-align:center;color:var(--txt3);padding:1.5rem">Nenhuma NF recebida no período (ou filtros sem resultado).</td></tr>';
+    return;
+  }
+  tbody.innerHTML=linhas.map(function(r){
+    // Cores: vermelho até 50%, amarelo até 80%, verde acima. Escala pensada
+    // pra destacar visualmente quem está abaixo da meta (ajusta se precisar).
+    var cor=r.pct<50?'var(--red)':(r.pct<80?'var(--amber)':'var(--green)');
+    var fundoBarra='#eee';
+    var larguraBarra=Math.round(r.pct);
+    return '<tr>'+
+      '<td style="font-weight:600">'+esc(r.vendedor)+'</td>'+
+      '<td style="color:#666">'+esc(r.loja)+'</td>'+
+      '<td style="text-align:right;font-variant-numeric:tabular-nums">'+r.total+'</td>'+
+      '<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--green)">'+r.comCred+'</td>'+
+      '<td style="text-align:right;font-variant-numeric:tabular-nums;color:var(--red)">'+r.semCred+'</td>'+
+      '<td style="text-align:right">'+
+        '<div style="display:flex;align-items:center;gap:8px;justify-content:flex-end">'+
+          '<div style="background:'+fundoBarra+';border-radius:99px;width:80px;height:6px;overflow:hidden"><div style="background:'+cor+';width:'+larguraBarra+'%;height:100%"></div></div>'+
+          '<span style="font-weight:600;color:'+cor+';min-width:48px;display:inline-block;text-align:right">'+r.pct.toFixed(1)+'%</span>'+
+        '</div>'+
+      '</td>'+
+      '</tr>';
+  }).join('');
 }
 
 // ── RANKING DE VENDEDORES ──────────────────────────────────────────
@@ -2847,7 +2904,7 @@ function renderVinculo(){
   if(loja)gs=gs.filter(function(g){return norm(g.loja)===norm(loja);});
   if(busca)gs=gs.filter(function(g){var c=g.creditos[0];return norm(g.doc).includes(busca)||norm(g.cliente||'').includes(busca)||(c&&norm(c.placa||'').includes(busca))||(c&&norm(c.oc||'').includes(busca));});
   if(filtro)gs=gs.filter(function(g){return casSt(g)===filtro;});
-  document.getElementById('tbl-vinculo').innerHTML=gs.length?gs.map(function(g){var st=casSt(g);var c=g.creditos[0];var n=g.nfs[0];var marcadores=[cortesiaBadge(c&&isCortesia(c)),c&&(c.vendaDireta===true||c.vendaDireta==='TRUE')?vendaDiretaBadge(c):'',revendaBadge(c),comissaoAtpvBadge(c),pcdBadge(c),finalizadoBadge(c)].filter(Boolean).join(' ')||'<span style="color:#ccc;font-size:12px">—</span>';var comissaoCell=podeVerComissao()?(c&&c.comissao?fmtM(c.comissao):'—'):'—';return'<tr><td>'+dotH(st)+'</td><td style="font-weight:600;color:#185FA5">'+(c&&c.oc?esc(c.oc):'—')+'</td><td style="font-weight:600">'+(g.cliente?esc(g.cliente):'—')+'</td><td style="font-size:11px;color:#888">'+esc(g.doc)+'</td><td>'+esc(g.loja)+'</td><td>'+(c?esc(c.vendedor):'—')+'</td><td>'+(c&&c.placa?esc(c.placa):'—')+'</td><td>'+(c?ipvaB(c.ipva):'—')+'</td><td>'+(c?fmtM(c.valor):'—')+'</td><td style="color:#854F0B">'+comissaoCell+'</td><td>'+(c&&c.honorarios?fmtM(c.honorarios):'—')+'</td><td style="color:#0F6E56;font-weight:600">'+(c&&c.nossaCom?fmtM(c.nossaCom):'—')+'</td><td>'+marcadores+'</td><td>'+(c?fmtD(c.dtVenda):'—')+'</td><td>'+(n?fmtD(n.dtReceb):'—')+'</td></tr>';}).join(''):'<tr><td colspan="15" class="empty-state">Nenhum registro</td></tr>';
+  document.getElementById('tbl-vinculo').innerHTML=gs.length?gs.map(function(g){var st=casSt(g);var c=g.creditos[0];var n=g.nfs[0];var marcadores=[cortesiaBadge(c&&isCortesia(c)),c&&(c.vendaDireta===true||c.vendaDireta==='TRUE')?vendaDiretaBadge(c):''].filter(Boolean).join(' ')||'<span style="color:#ccc;font-size:12px">—</span>';return'<tr><td>'+dotH(st)+'</td><td style="font-weight:600;color:#185FA5">'+(c&&c.oc?esc(c.oc):'—')+'</td><td style="font-weight:600">'+(g.cliente?esc(g.cliente):'—')+'</td><td style="font-size:11px;color:#888">'+esc(g.doc)+'</td><td>'+esc(g.loja)+'</td><td>'+(c?esc(c.vendedor):'—')+'</td><td>'+(c&&c.placa?esc(c.placa):'—')+'</td><td>'+(c?ipvaB(c.ipva):'—')+'</td><td>'+(c?fmtM(c.valor):'—')+'</td><td style="color:#854F0B">'+(c&&c.comissao?fmtM(c.comissao):'—')+'</td><td>'+(c&&c.honorarios?fmtM(c.honorarios):'—')+'</td><td style="color:#0F6E56;font-weight:600">'+(c&&c.nossaCom?fmtM(c.nossaCom):'—')+'</td><td>'+marcadores+'</td><td>'+(c?fmtD(c.dtVenda):'—')+'</td><td>'+(n?fmtD(n.dtReceb):'—')+'</td></tr>';}).join(''):'<tr><td colspan="15" class="empty-state">Nenhum registro</td></tr>';
 }
 
 function renderRegistros(){['rc-loja','rn-loja','rd-loja','rf-loja'].forEach(function(id){document.getElementById(id).innerHTML='<option value="">Todas as lojas</option>'+lojasDoUsuario().map(function(l){return'<option>'+esc(l)+'</option>';}).join('');});renderRegCreditos();}
@@ -2868,10 +2925,9 @@ function renderRegCreditos(){
   });
   document.getElementById('tbl-creditos').innerHTML=list.length?list.map(function(c){
     var quemLancou=(c.editadoPor?esc(c.editadoPor)+' <span style="color:#aaa">(edit)</span>':(c.criadoPor?esc(c.criadoPor):'—'));
-    var badges=[cortesiaBadge(isCortesia(c)),vendaDiretaBadge(c),somenteComissaoBadge(c),revendaBadge(c),comissaoAtpvBadge(c),pcdBadge(c),finalizadoBadge(c)].filter(Boolean).join(' ');
+    var badges=[cortesiaBadge(isCortesia(c)),vendaDiretaBadge(c),somenteComissaoBadge(c)].filter(Boolean).join(' ');
     var stHtml=badges||'<span style="color:#ccc;font-size:12px">—</span>';
-    var comissaoCell=podeVerComissao()?(c.comissao?fmtM(c.comissao):'—'):'—';
-    return'<tr><td style="font-weight:600;color:#185FA5">'+(c.oc?esc(c.oc):'—')+'</td><td style="font-weight:600">'+(c.cliente?esc(c.cliente):'—')+'</td><td style="font-size:11px;color:#888">'+(c.doc?esc(c.doc):'—')+'</td><td>'+(c.placa?esc(c.placa):'—')+'</td><td>'+ipvaB(c.ipva)+'</td><td>'+esc(c.loja)+'</td><td>'+esc(c.vendedor)+'</td><td>'+fmtM(c.valor)+'</td><td style="color:#854F0B">'+comissaoCell+'</td><td>'+(c.honorarios?fmtM(c.honorarios):'—')+'</td><td style="color:#0F6E56;font-weight:600">'+(c.nossaCom&&!isNaN(Number(c.nossaCom))?fmtM(c.nossaCom):'—')+'</td><td>'+stHtml+'</td><td>'+fmtD(c.dtVenda)+'</td><td style="font-size:12px;color:#666">'+quemLancou+'</td><td class="tbl-actions"><button onclick="editarCredito('+c.id+')">✏️</button><button onclick="excCred('+c.id+')">🗑</button></td></tr>';
+    return'<tr><td style="font-weight:600;color:#185FA5">'+(c.oc?esc(c.oc):'—')+'</td><td style="font-weight:600">'+(c.cliente?esc(c.cliente):'—')+'</td><td style="font-size:11px;color:#888">'+(c.doc?esc(c.doc):'—')+'</td><td>'+(c.placa?esc(c.placa):'—')+'</td><td>'+ipvaB(c.ipva)+'</td><td>'+esc(c.loja)+'</td><td>'+esc(c.vendedor)+'</td><td>'+fmtM(c.valor)+'</td><td style="color:#854F0B">'+(c.comissao?fmtM(c.comissao):'—')+'</td><td>'+(c.honorarios?fmtM(c.honorarios):'—')+'</td><td style="color:#0F6E56;font-weight:600">'+(c.nossaCom&&!isNaN(Number(c.nossaCom))?fmtM(c.nossaCom):'—')+'</td><td>'+stHtml+'</td><td>'+fmtD(c.dtVenda)+'</td><td style="font-size:12px;color:#666">'+quemLancou+'</td><td class="tbl-actions"><button onclick="editarCredito('+c.id+')">✏️</button><button onclick="excCred('+c.id+')">🗑</button></td></tr>';
   }).join(''):'<tr><td colspan="15" class="empty-state">Nenhum crédito</td></tr>';
 }
 function renderRegNFs(){
@@ -3085,9 +3141,6 @@ function editarCredito(id){
   document.getElementById('e-obs').value=c.obs||'';
   document.getElementById('e-valor').value=c.valor||'';
   document.getElementById('e-comissao').value=c.comissao||'';
-  // v4.0: Comissão só visível/editável para perfis gerenciais. Usuário comum não vê.
-  // O valor continua no banco (não é apagado); só o campo some da UI.
-  document.getElementById('e-comissao-wrap').style.display=podeVerComissao()?'block':'none';
   document.getElementById('e-honorarios').value=c.honorarios||'';
   document.getElementById('e-ipva').checked=(c.ipva===true||c.ipva==='TRUE');
   document.getElementById('e-cortesia').checked=isCortesia(c);
@@ -3102,9 +3155,6 @@ function editarCredito(id){
   else eAC=isAbaixoCusto(c); // registros antigos: aplica regra do valor
   document.getElementById('e-abaixoCusto').checked=eAC;
   document.getElementById('e-finalizado').checked=isFinalizado(c);
-  document.getElementById('e-revenda').checked=isRevenda(c);
-  document.getElementById('e-comissaoAtpv').checked=isComissaoAtpv(c);
-  document.getElementById('e-pcd').checked=isPcd(c);
   // Vale-cheque: preenche checkbox, valor, mostra/esconde bloco e mostra info se já baixado
   var eVale=(c.valeCheque===true||c.valeCheque==='TRUE');
   var eVBaixado=(c.valeChequeBaixado===true||c.valeChequeBaixado==='TRUE');
@@ -3153,12 +3203,7 @@ async function salvarEdicao(){
   c.dtVenda=document.getElementById('e-dtvenda').value;
   c.obs=document.getElementById('e-obs').value;
   c.valor=parseFloat(document.getElementById('e-valor').value)||0;
-  // v4.0: Só atualiza comissão se o perfil pode ver/editar. Pra usuário comum
-  // o campo está oculto, então mantemos o valor anterior intacto - do contrário
-  // ele seria zerado toda vez que um vendedor editasse o próprio crédito.
-  if(podeVerComissao()){
-    c.comissao=parseFloat(document.getElementById('e-comissao').value)||0;
-  }
+  c.comissao=parseFloat(document.getElementById('e-comissao').value)||0;
   c.honorarios=hon;
   c.nossaCom=parseFloat((hon*0.10).toFixed(2));
   c.ipva=document.getElementById('e-ipva').checked;
@@ -3167,9 +3212,6 @@ async function salvarEdicao(){
   c.somenteComissao=document.getElementById('e-somenteComissao').checked;
   c.abaixoCusto=document.getElementById('e-abaixoCusto').checked;
   c.finalizado=document.getElementById('e-finalizado').checked;
-  c.revenda=document.getElementById('e-revenda').checked;
-  c.comissaoAtpv=document.getElementById('e-comissaoAtpv').checked;
-  c.pcd=document.getElementById('e-pcd').checked;
   // Vale-cheque: só grava valor se checkbox marcado. Se desmarcado agora,
   // limpa o valor. Não mexemos em baixado/baixadoEm/baixadoPor aqui - essas
   // informações são gerenciadas pelo botão "Dar baixa" do widget do Painel.
@@ -3211,9 +3253,9 @@ function editarNF(id){
   document.getElementById('en-vendaDireta').checked=(n.vendaDireta===true||n.vendaDireta==='TRUE');
   document.getElementById('en-enviadoDoc').checked=(n.enviadoDocumentacao===true||n.enviadoDocumentacao==='TRUE');
   document.getElementById('en-docPronto').checked=(n.documentoPronto===true||n.documentoPronto==='TRUE');
-  // Guarda o estado "antes da edição" em variável externa (NÃO grudar no objeto n,
-  // senão vai parar no banco como campo fantasma e quebrar o save - bug v4.0.1).
-  prontoAntesEdicao=(n.documentoPronto===true||n.documentoPronto==='TRUE');
+  // Guarda o estado "antes da edição" pra detectar se o usuário ACABOU de marcar pronto
+  // (e assim decidir se finaliza o crédito vinculado). Transient, não é salvo.
+  n._prontoAntes=(n.documentoPronto===true||n.documentoPronto==='TRUE');
   document.getElementById('en-urgente').checked=(n.docUrgente===true||n.docUrgente==='TRUE');
   document.getElementById('en-ocVinculada').value=n.ocVinculada||'';
   checarOcVinculada();
@@ -3231,8 +3273,6 @@ function fecharModalEditarNF(){document.getElementById('modal-editar-nf').classL
 // ── DASHBOARD POR VENDEDOR ──────────────────────────────────────────
 var dashVendAtual='';
 function abrirDashVendedor(nome){
-  // v4.0: dashboard de vendedor mostra comissões. Usuário comum não vê.
-  if(!podeVerComissao()){alert('Você não tem permissão para visualizar comissões.');return;}
   dashVendAtual=nome;
   var sufixoTitulo=(modoRelatorio==='comissao')?' — Fechamento de comissão':'';
   document.getElementById('dash-vend-titulo').textContent='📊 '+nome+sufixoTitulo;
@@ -3305,7 +3345,7 @@ function renderDashVendedor(){
     '<div style="font-size:12px;font-weight:600;color:#666;margin-bottom:6px;text-transform:uppercase;letter-spacing:.3px">Lançamentos</div>'+
     '<div style="overflow-x:auto"><table><thead><tr><th>OC</th><th>Cliente</th><th>Loja</th><th>Valor</th><th>Honorários</th><th>Nossa com.</th><th>Marcadores</th><th>Dt. venda</th></tr></thead><tbody>'+
     list.map(function(c){
-      var badges=[cortesiaBadge(isCortesia(c)),vendaDiretaBadge(c),somenteComissaoBadge(c),revendaBadge(c),comissaoAtpvBadge(c),pcdBadge(c),finalizadoBadge(c)].filter(Boolean).join(' ')||'—';
+      var badges=[cortesiaBadge(isCortesia(c)),vendaDiretaBadge(c),somenteComissaoBadge(c)].filter(Boolean).join(' ')||'—';
       return'<tr><td style="font-weight:600;color:#185FA5;font-size:12px">'+(c.oc?esc(c.oc):'—')+'</td><td style="font-weight:600;font-size:13px">'+esc(c.cliente)+'</td><td style="font-size:12px">'+esc(c.loja)+'</td><td>'+fmtM(c.valor)+'</td><td>'+fmtM(c.honorarios)+'</td><td style="color:#0F6E56;font-weight:600">'+fmtM(c.nossaCom)+'</td><td>'+badges+'</td><td style="font-size:12px;color:#666">'+fmtD(c.dtVenda)+'</td></tr>';
     }).join('')+'</tbody></table></div>':
     '<div class="empty-state" style="padding:1.5rem;text-align:center;color:#aaa">Nenhum lançamento neste período</div>';
@@ -3345,7 +3385,7 @@ async function salvarEdicaoNF(){
   // v4.0: se o checkbox "documento pronto" acabou de ser marcado nesta edição,
   // propaga pro crédito vinculado (finalizado=true) - mesma lógica do botão
   // "Marcar pronto" do Painel.
-  var prontoAgoraNovo=prontoMarcado&&!prontoAntesEdicao;
+  var prontoAgoraNovo=prontoMarcado&&!(n._prontoAntes===true);
   if(SURL){
     try{
       await apiUpdate('NFS',n);
@@ -3440,12 +3480,10 @@ function gerarRelatorioNFRecebidas(){
     // Bloco NFs normais
     if(normais.length){
       html+='<div style="font-size:11px;color:var(--txt3);margin:.3rem 0">NFS RECEBIDAS</div>';
-      html+='<div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>CPF/CNPJ</th><th>Vendedor</th><th>Dt Faturamento</th><th>Dt Recebimento</th><th>Cortesia</th><th>Revenda</th><th>PCD</th></tr></thead><tbody>';
+      html+='<div style="overflow-x:auto"><table><thead><tr><th>Cliente</th><th>CPF/CNPJ</th><th>Vendedor</th><th>Dt Faturamento</th><th>Dt Recebimento</th><th>Cortesia</th></tr></thead><tbody>';
       normais.forEach(function(n){
         var cort=nfEhCortesia(n);
-        var rev=nfEhRevenda(n);
-        var pcd=nfEhPcd(n);
-        html+='<tr><td>'+esc(n.cliente||'')+'</td><td>'+esc(n.doc||'')+'</td><td>'+esc(n.vendedor||'')+'</td><td>'+fmtD(n.dtFat)+'</td><td>'+fmtD(n.dtReceb)+'</td><td>'+(cort?'Sim':'Não')+'</td><td>'+(rev?'Sim':'Não')+'</td><td>'+(pcd?'Sim':'Não')+'</td></tr>';
+        html+='<tr><td>'+esc(n.cliente||'')+'</td><td>'+esc(n.doc||'')+'</td><td>'+esc(n.vendedor||'')+'</td><td>'+fmtD(n.dtFat)+'</td><td>'+fmtD(n.dtReceb)+'</td><td>'+(cort?'Sim':'Não')+'</td></tr>';
       });
       html+='</tbody></table></div>';
     }
@@ -3480,23 +3518,6 @@ function nfEhCortesia(n){
   }
   return false;
 }
-// v4.0: busca o crédito vinculado à NF (mesma lógica do nfEhCortesia)
-// e devolve o valor de um campo booleano. Usado por nfEhRevenda e nfEhPcd.
-function nfFlagDoCredito(n,campo){
-  if(!n)return false;
-  var oc=n.ocVinculada;
-  if(oc){
-    var byOc=creditos.find(function(c){return c.oc&&String(c.oc)===String(oc);});
-    if(byOc)return byOc[campo]===true||byOc[campo]==='TRUE';
-  }
-  if(n.doc&&n.chassi){
-    var byDocChassi=creditos.find(function(c){return c.doc===n.doc&&c.chassi===n.chassi;});
-    if(byDocChassi)return byDocChassi[campo]===true||byDocChassi[campo]==='TRUE';
-  }
-  return false;
-}
-function nfEhRevenda(n){return nfFlagDoCredito(n,'revenda');}
-function nfEhPcd(n){return nfFlagDoCredito(n,'pcd');}
 
 // Detecta se a NF é venda direta (mesmo método - via crédito vinculado)
 function nfEhVendaDireta(n){
@@ -3570,8 +3591,6 @@ function exportarNFRecebidasXLSX(){
         'Dt Recebimento NF':fmtD(n.dtReceb),
         'Cortesia':nfEhCortesia(n)?'Sim':'Nao',
         'Venda Direta':nfEhVendaDireta(n)?'Sim':'Nao',
-        'Revenda':nfEhRevenda(n)?'Sim':'Nao',
-        'PCD':nfEhPcd(n)?'Sim':'Nao',
         'Placa':nfPlaca(n),
         'Obs':n.obs||''
       };
@@ -3595,8 +3614,6 @@ function exportarNFRecebidasXLSX(){
           'NF Fora':'Sim',
           'Motivo NF Fora':n.motivoNfFora||'',
           'Venda Direta':nfEhVendaDireta(n)?'Sim':'Nao',
-          'Revenda':nfEhRevenda(n)?'Sim':'Nao',
-          'PCD':nfEhPcd(n)?'Sim':'Nao',
           'Obs':n.obs||''
         };
       });
@@ -3861,7 +3878,7 @@ function gerarFechamentoComissao(){
   }
   html+='<div class="section-title" style="margin-bottom:.5rem">Créditos no período'+(d.loja?' — '+esc(d.loja):'')+'</div><div style="overflow-x:auto"><table><thead><tr><th>OC</th><th>Cliente</th><th>Placa</th><th>Loja</th><th>Vendedor</th><th>Valor</th><th>Com. vendedor</th><th>Honorários</th><th>Marcadores</th><th>Data venda</th></tr></thead><tbody>'+
     (d.list.length?d.list.map(function(c){
-      var badges=[cortesiaBadge(isCortesia(c)),vendaDiretaBadge(c),somenteComissaoBadge(c),revendaBadge(c),comissaoAtpvBadge(c),pcdBadge(c),finalizadoBadge(c)].filter(Boolean).join(' ')||'—';
+      var badges=[cortesiaBadge(isCortesia(c)),vendaDiretaBadge(c),somenteComissaoBadge(c)].filter(Boolean).join(' ')||'—';
       return'<tr><td style="font-size:11px;color:#888">'+(c.oc?esc(c.oc):'—')+'</td><td style="font-weight:600">'+(c.cliente?esc(c.cliente):'—')+'</td><td>'+(c.placa?esc(c.placa):'—')+'</td><td>'+esc(c.loja)+'</td><td>'+esc(c.vendedor)+'</td><td>'+fmtM(c.valor)+'</td><td style="color:#854F0B;font-weight:600">'+fmtM(c.comissao)+'</td><td>'+fmtM(c.honorarios)+'</td><td>'+badges+'</td><td>'+fmtD(c.dtVenda)+'</td></tr>';
     }).join(''):'<tr><td colspan="10" class="empty-state">Nenhum crédito nesse período</td></tr>')+
     '</tbody></table></div></div>';
