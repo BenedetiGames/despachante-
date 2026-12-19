@@ -387,7 +387,7 @@ table tr:hover td{background:var(--line-soft)}
             <input type="date" id="apv-dt-fim" onchange="renderAproveitamentoVendedor()" title="Data final (recebimento NF)" style="border-radius:8px;border:1px solid #E3E8F0;padding:5px 8px;font-size:12px;color:#333;font-family:inherit">
           </div>
         </div>
-        <div style="font-size:12px;color:#888;margin-bottom:10px">% de NFs recebidas que têm OC vinculada ao crédito. Filtra pela data de recebimento. Piores aproveitamentos no topo.</div>
+        <div style="font-size:12px;color:#888;margin-bottom:10px">% de NFs recebidas com crédito vinculado (por OC ou por CPF+loja). Filtra pela data de recebimento. Piores aproveitamentos no topo.</div>
         <div style="overflow-x:auto"><table><thead><tr><th>Vendedor</th><th>Loja</th><th style="text-align:right">NFs</th><th style="text-align:right">Com crédito</th><th style="text-align:right">Sem crédito</th><th style="text-align:right">Aproveitamento</th></tr></thead><tbody id="tbl-aproveitamento"></tbody></table></div>
       </div>
 
@@ -2481,10 +2481,10 @@ async function darBaixaValeCheque(id){
 
 // ── APROVEITAMENTO DO VENDEDOR ──────────────────────────────────────
 // Widget do Painel que mostra % de NFs com crédito vinculado por vendedor.
-// Critério: NF conta como "com crédito" só se tiver ocVinculada preenchida
-// (vínculo manual explícito). NFs vinculadas por doc+loja automático NÃO
-// entram como "com crédito" — exige que o vendedor tenha lançado o crédito
-// antes e marcado a OC na NF.
+// Critério: NF conta como "com crédito" se existe crédito vinculado — usa
+// creditoDaNF() que casa por OC explícita OU por CPF+loja automaticamente.
+// Assim NFs que foram "casadas" pelo sistema também contam (não só as com OC
+// manual). Era o comportamento esperado — v4.1.1.
 // Base de data: dtReceb (data de recebimento da NF).
 // Ordem: piores aproveitamentos primeiro (quem precisa melhorar).
 function renderAproveitamentoVendedor(){
@@ -2526,9 +2526,10 @@ function renderAproveitamentoVendedor(){
     var key=vendNome+'||'+lojaNome;
     if(!map[key])map[key]={vendedor:vendNome,loja:lojaNome,total:0,comCred:0};
     map[key].total++;
-    // Conta como "com crédito" só se tiver ocVinculada preenchida
-    var oc=String(n.ocVinculada||'').trim();
-    if(oc)map[key].comCred++;
+    // Conta como "com crédito" se o sistema achou um crédito vinculado
+    // (OC explícita OU casamento automático por CPF+loja). Usa a mesma
+    // função que o resto do sistema, pra ficar consistente com o Vínculo.
+    if(creditoDaNF(n))map[key].comCred++;
   });
   var linhas=Object.keys(map).map(function(k){
     var r=map[k];
